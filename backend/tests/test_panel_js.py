@@ -299,6 +299,28 @@ def test_las_tablas_grandes_se_paginan_y_ordenan() -> None:
             assert f"{orden}:" in claves, f"{id_tabla}: no se puede ordenar por {orden}"
 
 
+def test_estado_de_respaldos_tiene_columna_de_fallos() -> None:
+    """La racha de fallos (fail_streak) tiene su propia columna ordenable, y el
+    ancho de las filas de aviso y de grupo cuadra con las columnas de la
+    cabecera: con una columna de más y el colspan viejo, la fila «Sin routers»
+    y la de cada grupo quedan cortas."""
+    html = PANEL.read_text(encoding="utf-8")
+    js = panel_js()
+    tabla = re.search(r'<table id="tabla-estado">.*?</table>', html, re.S).group(0)
+    cabecera = re.search(r"<thead>.*?</thead>", tabla, re.S).group(0)
+    columnas = len(re.findall(r"<th\b", cabecera))
+
+    assert 'data-orden="fail_streak"' in cabecera
+    assert ">Fallos</th>" in cabecera
+    claves = re.search(r"const CLAVES_ORDEN = \{(.*?)\n\};", js, re.S).group(1)
+    assert "fail_streak: (n) => evento(n).fail_streak || 0" in claves
+    render = re.search(r"function renderStatus\(\) \{(.*?)\n\}", js, re.S).group(1)
+    assert "celdaFallos" in render
+    anchos = {int(n) for n in re.findall(r'colspan="(\d+)"', tabla + render)}
+    anchos |= {int(n) for n in re.findall(r"agruparFilas\([^;]*?,\s*(\d+)\)", render)}
+    assert anchos == {columnas}, f"cabecera de {columnas} columnas, anchos usados {anchos}"
+
+
 def test_las_preferencias_de_tabla_se_guardan() -> None:
     """Filas por página, orden, empresa y agrupado sobreviven a recargar."""
     js = panel_js()

@@ -261,8 +261,8 @@
       <p class="msg" id="estado-msg" role="status" aria-live="polite"></p>
       <div class="tabla-scroll">
       <table id="tabla-estado">
-        <thead><tr><th data-orden="name">Router</th><th data-orden="estado">Estado actual</th><th data-orden="last_event">Último evento</th><th data-orden="last_event_at">Fecha</th><th data-orden="last_success_at">Último éxito</th><th data-orden="last_commit">Commit</th><th></th></tr></thead>
-        <tbody id="status-body"><tr><td colspan="7" class="muted">Sin routers registrados.</td></tr></tbody>
+        <thead><tr><th data-orden="name">Router</th><th data-orden="estado">Estado actual</th><th data-orden="fail_streak" title="Fallos seguidos desde el último respaldo correcto">Fallos</th><th data-orden="last_event">Último evento</th><th data-orden="last_event_at">Fecha</th><th data-orden="last_success_at">Último éxito</th><th data-orden="last_commit">Commit</th><th></th></tr></thead>
+        <tbody id="status-body"><tr><td colspan="8" class="muted">Sin routers registrados.</td></tr></tbody>
       </table>
       </div>
       <div class="paginador" id="pag-estado" hidden></div>
@@ -1854,6 +1854,7 @@ const CLAVES_ORDEN = {
     name: (n) => n, estado: (n) => estadoDe(n), last_event: (n) => evento(n).last_event,
     last_event_at: (n) => evento(n).last_event_at, last_success_at: (n) => evento(n).last_success_at,
     last_commit: (n) => evento(n).last_commit,
+    fail_streak: (n) => evento(n).fail_streak || 0,
   },
 };
 
@@ -2232,13 +2233,17 @@ function renderStatus() {
   const fila = (name) => {
         const ev = evByNode[name];
         const avisos = (ev && ev.warnings) || [];
+        // Columna Fallos: fallos seguidos desde el último éxito (fail_streak, lo
+        // calcula el backend). 0 en gris, 1 en texto y desde 2 en rojo.
         const racha = (ev && ev.fail_streak) || 0;
-        const badgeRacha = racha >= 2
+        const celdaFallos = racha >= 2
           ? `<span class="badge fail" title="${racha} fallos seguidos sin un respaldo exitoso">✖ ${racha}</span>`
-          : "";
+          : racha === 1 ? '<span title="1 fallo desde el último respaldo exitoso">1</span>'
+            : '<span class="muted">0</span>';
         return `<tr>
-          <td>${esc(name)}${badgeRacha}${avisos.length ? `<button type="button" class="badge warn" data-accion="verAvisos" data-node="${esc(name)}" title="El respaldo se guardó, pero puede estar incompleto">⚠ ${avisos.length}</button>` : ""}</td>
+          <td>${esc(name)}${avisos.length ? `<button type="button" class="badge warn" data-accion="verAvisos" data-node="${esc(name)}" title="El respaldo se guardó, pero puede estar incompleto">⚠ ${avisos.length}</button>` : ""}</td>
           <td>${currentStateBadge(name, oxByNode)}</td>
+          <td>${celdaFallos}</td>
           <td>${ev && ev.last_event ? `<span class="badge ${ev.last_event === "node_success" ? "ok" : "fail"}">${esc(ev.last_event)}</span>` : '<span class="muted">—</span>'}</td>
           <td>${fmtDate(ev && ev.last_event_at)}</td>
           <td>${fmtDate(ev && ev.last_success_at)}</td>
@@ -2257,9 +2262,9 @@ function renderStatus() {
   const pagina = paginar("estado", ordenar("estado", names, grupoDe),
     [query, groupFilter, agrupar, respaldo].join("|"));
   $("status-body").innerHTML = !names.length
-    ? '<tr><td colspan="7" class="muted">Sin routers registrados.</td></tr>'
+    ? '<tr><td colspan="8" class="muted">Sin routers registrados.</td></tr>'
     : grupoDe
-      ? agruparFilas(pagina, grupoDe, fila, 7)
+      ? agruparFilas(pagina, grupoDe, fila, 8)
       : pagina.map(fila).join("");
   aplicarAnchos("tabla-estado");
 }
