@@ -316,6 +316,8 @@ def test_estado_de_respaldos_tiene_columna_de_fallos() -> None:
     assert "fail_streak: (n) => evento(n).fail_streak || 0" in claves
     render = re.search(r"function renderStatus\(\) \{(.*?)\n\}", js, re.S).group(1)
     assert "celdaFallos" in render
+    # y el badge «✖ N» sigue junto al nombre (el user lo quiere en los dos sitios)
+    assert "${esc(name)}${badgeRacha}" in render
     anchos = {int(n) for n in re.findall(r'colspan="(\d+)"', tabla + render)}
     anchos |= {int(n) for n in re.findall(r"agruparFilas\([^;]*?,\s*(\d+)\)", render)}
     assert anchos == {columnas}, f"cabecera de {columnas} columnas, anchos usados {anchos}"

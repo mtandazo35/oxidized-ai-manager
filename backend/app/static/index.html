@@ -2240,8 +2240,12 @@ function renderStatus() {
           ? `<span class="badge fail" title="${racha} fallos seguidos sin un respaldo exitoso">✖ ${racha}</span>`
           : racha === 1 ? '<span title="1 fallo desde el último respaldo exitoso">1</span>'
             : '<span class="muted">0</span>';
+        // Además, el badge junto al nombre (a pedido del user, junto con la columna).
+        const badgeRacha = racha >= 2
+          ? `<span class="badge fail" title="${racha} fallos seguidos sin un respaldo exitoso">✖ ${racha}</span>`
+          : "";
         return `<tr>
-          <td>${esc(name)}${avisos.length ? `<button type="button" class="badge warn" data-accion="verAvisos" data-node="${esc(name)}" title="El respaldo se guardó, pero puede estar incompleto">⚠ ${avisos.length}</button>` : ""}</td>
+          <td>${esc(name)}${badgeRacha}${avisos.length ? `<button type="button" class="badge warn" data-accion="verAvisos" data-node="${esc(name)}" title="El respaldo se guardó, pero puede estar incompleto">⚠ ${avisos.length}</button>` : ""}</td>
           <td>${currentStateBadge(name, oxByNode)}</td>
           <td>${celdaFallos}</td>
           <td>${ev && ev.last_event ? `<span class="badge ${ev.last_event === "node_success" ? "ok" : "fail"}">${esc(ev.last_event)}</span>` : '<span class="muted">—</span>'}</td>
